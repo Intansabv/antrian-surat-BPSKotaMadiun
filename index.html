@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Antrian Surat – BPS Kota Madiun</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<style>
+:root {
+  --navy:  #0B1F3A;
+  --navy2: #162d52;
+  --gold:  #C9A84C;
+  --cream: #F5F0E8;
+  --cream2:#EDE6D6;
+  --red:   #C0392B;
+  --green: #1A6B3C;
+  --white: #FDFCF9;
+  --text:  #1a1a2e;
+  --muted: #7a7a8a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { 
+  font-family:'DM Sans',sans-serif; 
+  background:var(--cream); 
+  color:var(--text); 
+  min-height:100vh;
+}
+
+
+/* ── Edit Modal ─────────────────────────────────────── */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(11,31,58,.65);
+  z-index:300; align-items:center; justify-content:center;
+}
+.modal-overlay.show { display:flex; }
+.modal-box {
+  background:var(--white); border-radius:16px; padding:2rem 2.2rem;
+  max-width:460px; width:92%; box-shadow:0 16px 64px rgba(0,0,0,.3);
+  animation:popIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+.modal-box h3 { font-family:'DM Serif Display',serif; font-size:1.2rem; color:var(--navy); margin-bottom:1.2rem; }
+.modal-actions { display:flex; gap:10px; margin-top:1.2rem; justify-content:flex-end; }
+.badge-arsip {
+  display:inline-block; background:#e8f5ee; color:var(--green);
+  font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:4px;
+  letter-spacing:.04em; text-transform:uppercase;
+}
+.badge-baru {
+  display:inline-block; background:#e8edf5; color:var(--navy);
+  font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:4px;
+  letter-spacing:.04em; text-transform:uppercase;
+}
+.btn-icon {
+  padding:5px 10px; border-radius:6px; border:none; cursor:pointer;
+  font-size:.8rem; font-weight:600; transition:all .2s;
+}
+.btn-icon-edit { background:#e8edf5; color:var(--navy); }
+.btn-icon-edit:hover { background:var(--navy); color:var(--white); }
+.btn-icon-del { background:#fdecea; color:var(--red); }
+.btn-icon-del:hover { background:var(--red); color:var(--white); }
+
+/* ===== DESKTOP STYLE (DEFAULT) ===== */
+.topbar {
+  background:var(--navy); color:var(--white);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 2rem; height:64px; position:sticky; top:0; z-index:100;
+  box-shadow:0 2px 16px rgba(0,0,0,0.25);
+}
+.topbar-brand { display:flex; align-items:center; gap:12px; }
+.topbar-logo {
+  width:40px; height:40px; background:var(--gold); border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'DM Serif Display',serif; font-size:1.1rem; color:var(--navy); font-weight:700;
+}
+.topbar-title { font-family:'DM Serif Display',serif; font-size:1.05rem; }
+.topbar-sub { font-size:.72rem; color:var(--gold); letter-spacing:.06em; text-transform:uppercase; }
+.topbar-nav { display:flex; gap:6px; }
+.nav-btn {
+  padding:8px 18px; border-radius:6px; border:1.5px solid transparent;
+  cursor:pointer; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500; 
+  transition:all .2s; white-space:nowrap;
+}
+.nav-btn.active,.nav-btn:hover { background:var(--gold); color:var(--navy); border-color:var(--gold); }
+.nav-btn:not(.active) { background:transparent; color:var(--cream); border-color:rgba(255,255,255,.2); }
+
+.page { display:none; }
+.page.active { display:block; }
+
+.public-hero {
+  background:var(--navy); padding:60px 2rem 40px; text-align:center; position:relative; overflow:hidden;
+}
+.public-hero::before {
+  content:''; position:absolute; top:-60px; right:-60px; width:280px; height:280px;
+  background:radial-gradient(circle,rgba(201,168,76,.15) 0%,transparent 70%); border-radius:50%;
+}
+.public-hero h1 { 
+  font-family:'DM Serif Display',serif; 
+  font-size:2.4rem; 
+  color:var(--white); 
+  margin-bottom:10px; 
+}
+.public-hero p { 
+  color:rgba(255,255,255,.65); 
+  font-size:1rem; 
+  max-width:500px; 
+  margin:0 auto; 
+}
+.gold-line { width:60px; height:3px; background:var(--gold); margin:18px auto; border-radius:2px; }
+
+.form-card {
+  max-width:520px; margin:32px auto 40px; background:var(--white); border-radius:16px;
+  box-shadow:0 8px 40px rgba(11,31,58,.12); padding:2.2rem 2.4rem;
+}
+.form-card h2 { 
+  font-family:'DM Serif Display',serif; 
+  font-size:1.3rem; 
+  color:var(--navy); 
+  margin-bottom:1.4rem; 
+}
+
+.field { margin-bottom:1.1rem; }
+.field label {
+  display:block; font-size:.8rem; font-weight:600; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:6px;
+}
+.field input {
+  width:100%; padding:11px 14px; border:1.5px solid #ddd; border-radius:8px;
+  font-family:'DM Sans',sans-serif; font-size:.95rem; background:var(--cream); color:var(--text);
+  outline:none; transition:border-color .2s;
+}
+.field input:focus { border-color:var(--navy); background:var(--white); }
+
+.btn-primary {
+  width:100%; padding:13px; background:var(--navy); color:var(--white); border:none; border-radius:8px;
+  font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:600; cursor:pointer;
+  transition:background .2s,transform .1s; margin-top:.5rem;
+}
+.btn-primary:hover { background:var(--navy2); transform:translateY(-1px); }
+.btn-primary:disabled { background:#aaa; cursor:not-allowed; transform:none; }
+
+/* TICKET */
+.ticket-overlay {
+  display:none; position:fixed; inset:0; background:rgba(11,31,58,.7);
+  z-index:200; align-items:center; justify-content:center;
+}
+.ticket-overlay.show { display:flex; }
+.ticket {
+  background:var(--white); border-radius:18px; padding:2.5rem 3rem; text-align:center;
+  max-width:380px; width:90%; box-shadow:0 16px 64px rgba(0,0,0,.3);
+  animation:popIn .35s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+.ticket-badge {
+  width:56px; height:56px; background:var(--navy); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; font-size:1.6rem;
+}
+.ticket h3 { font-family:'DM Serif Display',serif; font-size:1.1rem; color:var(--navy); margin-bottom:.4rem; }
+.ticket-number {
+  font-family:'DM Serif Display',serif; font-size:4rem; color:var(--gold);
+  line-height:1; letter-spacing:-1px; margin:.8rem 0;
+}
+.ticket-info { font-size:.85rem; color:var(--muted); margin-bottom:1.4rem; line-height:1.6; }
+.ticket-sep { border:none; border-top:2px dashed var(--cream2); margin:1.2rem 0; }
+.btn-close-ticket {
+  padding:10px 28px; background:var(--navy); color:var(--white); border:none; border-radius:8px;
+  font-family:'DM Sans',sans-serif; font-size:.9rem; font-weight:600; cursor:pointer;
+}
+.btn-close-ticket:hover { background:var(--navy2); }
+
+/* LOGIN */
+.login-wrap {
+  min-height:calc(100vh - 64px); display:flex; align-items:center;
+  justify-content:center; background:var(--cream);
+}
+.login-card {
+  background:var(--white); border-radius:16px; padding:2.5rem 2.8rem;
+  max-width:380px; width:90%; box-shadow:0 8px 40px rgba(11,31,58,.1); text-align:center;
+}
+.login-card h2 { font-family:'DM Serif Display',serif; font-size:1.5rem; color:var(--navy); margin-bottom:.3rem; }
+.login-card > p { font-size:.85rem; color:var(--muted); margin-bottom:1.8rem; }
+.login-err {
+  background:#fdecea; color:var(--red); border-radius:6px;
+  padding:8px 12px; font-size:.85rem; margin-bottom:1rem; display:none;
+}
+
+/* ADMIN */
+.admin-wrap { display:none; padding:2rem; max-width:1100px; margin:0 auto; }
+.admin-wrap.show { display:block; }
+
+.admin-header {
+  display:flex; align-items:flex-start; justify-content:space-between;
+  margin-bottom:1.8rem; flex-wrap:wrap; gap:12px;
+}
+.admin-header h2 { font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--navy); }
+.admin-header p { font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:4px; }
+.header-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+.btn-outline {
+  padding:9px 18px; background:transparent; border:1.5px solid var(--navy); color:var(--navy);
+  border-radius:8px; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500;
+  cursor:pointer; transition:all .2s;
+}
+.btn-outline:hover { background:var(--navy); color:var(--white); }
+.btn-success {
+  padding:9px 18px; background:var(--green); border:1.5px solid var(--green); color:var(--white);
+  border-radius:8px; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500;
+  cursor:pointer; transition:all .2s;
+}
+.btn-success:hover { opacity:.85; }
+.btn-danger {
+  padding:9px 18px; background:transparent; border:1.5px solid var(--red); color:var(--red);
+  border-radius:8px; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500;
+  cursor:pointer; transition:all .2s;
+}
+.btn-danger:hover { background:var(--red); color:var(--white); }
+
+.stats-row { 
+  display:grid; 
+  grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); 
+  gap:14px; 
+  margin-bottom:2rem; 
+}
+.stat-card {
+  background:var(--white); border-radius:12px; padding:1.2rem 1.4rem;
+  box-shadow:0 2px 12px rgba(11,31,58,.07); border-left:4px solid var(--gold);
+}
+.stat-card .label { 
+  font-size:.75rem; font-weight:600; letter-spacing:.07em; 
+  text-transform:uppercase; color:var(--muted); margin-bottom:6px; 
+}
+.stat-card .value { 
+  font-family:'DM Serif Display',serif; 
+  font-size:2rem; 
+  color:var(--navy); 
+}
+
+.filter-bar { 
+  display:flex; 
+  gap:10px; 
+  margin-bottom:1.2rem; 
+  flex-wrap:wrap; 
+  align-items:center; 
+}
+.filter-bar input[type="date"],
+.filter-bar input[type="text"] {
+  padding:8px 12px; border:1.5px solid #ddd; border-radius:8px;
+  font-family:'DM Sans',sans-serif; font-size:.85rem; background:var(--white); outline:none;
+}
+.filter-bar input:focus { border-color:var(--navy); }
+.filter-bar label { font-size:.8rem; font-weight:600; color:var(--muted); }
+
+.live-dot {
+  display:inline-block; width:8px; height:8px; background:#22c55e;
+  border-radius:50%; margin-right:6px; animation:pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.4)}
+  50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}
+}
+
+.table-wrap { 
+  background:var(--white); 
+  border-radius:14px; 
+  box-shadow:0 4px 24px rgba(11,31,58,.07); 
+  overflow:hidden; 
+}
+table { width:100%; border-collapse:collapse; }
+thead { background:var(--navy); color:var(--white); }
+thead th { 
+  padding:13px 16px; 
+  text-align:left; 
+  font-size:.78rem; 
+  font-weight:600; 
+  letter-spacing:.06em; 
+  text-transform:uppercase; 
+}
+tbody tr { border-bottom:1px solid #f0ebe0; }
+tbody tr:hover { background:var(--cream); }
+tbody td { padding:12px 16px; font-size:.88rem; }
+.badge-num {
+  display:inline-block; background:var(--navy); color:var(--gold);
+  font-family:'DM Serif Display',serif; font-size:1rem;
+  padding:2px 10px; border-radius:6px; min-width:48px; text-align:center;
+}
+.empty-state { padding:48px; text-align:center; color:var(--muted); }
+.loading { text-align:center; padding:32px; color:var(--muted); }
+
+.alert { 
+  padding:10px 16px; 
+  border-radius:8px; 
+  font-size:.85rem; 
+  margin-bottom:1rem; 
+  display:none; 
+}
+.alert.success { background:#e8f5ee; color:var(--green); border:1px solid #c3e6d0; display:block; }
+.alert.error   { background:#fdecea; color:var(--red);   border:1px solid #f5c6c2; display:block; }
+
+/* ===== RESPONSIVE UNTUK HP (≤ 768px) ===== */
+@media(max-width:768px){
+  .topbar { padding:0 1rem; height:56px; }
+  .topbar-title { font-size:.9rem; }
+  .topbar-sub { font-size:.65rem; }
+  .topbar-logo { width:34px; height:34px; font-size:1rem; }
+  .nav-btn { padding:6px 12px; font-size:.78rem; }
+
+  .public-hero { padding:40px 1rem 30px; }
+  .public-hero h1 { font-size:1.5rem; }
+  .public-hero p { font-size:.88rem; }
+  .form-card { padding:1.4rem 1.2rem; margin:20px 12px 30px; }
+  .form-card h2 { font-size:1.1rem; }
+  .field input { font-size:.9rem; padding:10px 12px; }
+  .btn-primary { font-size:.95rem; padding:12px; }
+
+  .ticket { padding:1.8rem 1.4rem; }
+  .ticket-number { font-size:3rem; }
+  .ticket h3 { font-size:1rem; }
+  .ticket-info { font-size:.8rem; }
+
+  .admin-wrap { padding:.8rem; }
+  .admin-header { flex-direction:column; gap:10px; align-items:flex-start; }
+  .admin-header h2 { font-size:1.3rem; }
+  .header-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .header-actions button { width:100%; font-size:.78rem; padding:8px 10px; }
+  
+  .stats-row { grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-card { padding:1rem; }
+  .stat-card .value { font-size:1.6rem; }
+  
+  .filter-bar { flex-direction:column; align-items:stretch; gap:8px; }
+  .filter-bar input[type="date"],
+  .filter-bar input[type="text"] { width:100%; font-size:.85rem; }
+  .filter-bar label { display:block; margin-bottom:2px; }
+  .filter-bar button { width:100%; }
+
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { min-width:600px; }
+  thead th { padding:10px 10px; font-size:.72rem; }
+  tbody td { padding:10px 10px; font-size:.82rem; }
+  .badge-num { font-size:.9rem; min-width:40px; padding:2px 8px; }
+
+  .login-card { padding:1.8rem 1.4rem; }
+}
+
+/* ===== HP SANGAT KECIL (≤ 400px) ===== */
+@media(max-width:400px){
+  .topbar-sub { display:none; }
+  .public-hero h1 { font-size:1.3rem; }
+  .stats-row { grid-template-columns:1fr; }
+  .header-actions { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">BPS</div>
+    <div>
+      <div class="topbar-title">Sistem Antrian Surat</div>
+      <div class="topbar-sub">BPS Kota Madiun</div>
+    </div>
+  </div>
+  <div class="topbar-nav">
+    <button class="nav-btn active" onclick="showPage('public')">Ambil</button>
+    <button class="nav-btn" onclick="showPage('lihat')">📋 Lihat Data</button>
+    <button class="nav-btn" onclick="showPage('admin')">Admin</button>
+  </div>
+</nav>
+
+<!-- PUBLIC -->
+<div id="page-public" class="page active">
+  <div class="public-hero">
+    <h1>Pengambilan Nomor Surat / SK</h1>
+    <div class="gold-line"></div>
+    <p>Isi form untuk mendapatkan nomor antrian</p>
+  </div>
+  <div class="form-card">
+    <h2>Form Pengambilan Nomor</h2>
+    <div id="pub-alert" class="alert"></div>
+    <div class="field">
+      <label>Nama Tim</label>
+      <input type="text" id="pub-nama" placeholder="Masukkan nama">
+    </div>
+    <div class="field">
+      <label>Nama Kegiatan</label>
+      <input type="text" id="pub-kegiatan" placeholder="Contoh: VIMK_TW">
+    </div>
+    <div class="field">
+      <label>Perihal Surat</label>
+      <input type="text" id="pub-keperluan" placeholder="Contoh: SK Petugas">
+    </div>
+    <div class="field">
+      <label>Tanggal Pengambilan</label>
+      <input type="date" id="pub-tanggal" onchange="cekTanggal()">
+    </div>
+    <!-- Warn: tanggal susulan (bukan hari ini tapi terdaftar) -->
+    <div id="warn-tanggal" style="display:none;background:#fff3cd;border:1.5px solid #f0c040;border-radius:8px;padding:10px 14px;margin-bottom:1rem;font-size:.8rem;color:#856404;line-height:1.5">
+      ⚠️ <strong>Perhatian!</strong> Tanggal bukan hari ini. Anda akan mendapat nomor <strong>susulan</strong>.
+    </div>
+    <!-- Warn: tanggal belum terdaftar di arsip → harus hubungi admin -->
+    <div id="warn-tanggal-baru" style="display:none;background:#fdecea;border:1.5px solid #f5c6c2;border-radius:10px;padding:14px 16px;margin-bottom:1rem;font-size:.85rem;color:#7b1d1d;line-height:1.8">
+      🚫 <strong>Tanggal belum terdaftar!</strong><br>
+      Tanggal yang Anda pilih belum ada dalam arsip surat.<br>
+      Silakan <strong>hubungi admin</strong> untuk mendaftarkan tanggal ini terlebih dahulu.<br>
+      <span style="font-size:.78rem;color:#a94442;display:block;margin-top:4px">
+        💡 Admin dapat menambahkan nomor manual melalui Dashboard Admin → <em>✚ Tambah Manual</em>
+      </span>
+    </div>
+    <button class="btn-primary" id="btn-ambil" onclick="ambilNomor()">Dapatkan Nomor →</button>
+  </div>
+</div>
+
+<!-- LIHAT DATA (PUBLIC READ-ONLY) -->
+<div id="page-lihat" class="page">
+  <div class="public-hero">
+    <h1>Data Nomor Surat Terdaftar</h1>
+    <div class="gold-line"></div>
+    <p>Daftar nomor surat yang sudah terdaftar — hanya bisa dilihat, tidak bisa diedit</p>
+  </div>
+  <div style="max-width:900px;margin:24px auto 40px;padding:0 1rem">
+    <div class="filter-bar" style="margin-bottom:1rem">
+      <label>Filter Tanggal:</label>
+      <input type="date" id="lihat-filter-tgl" onchange="renderLihatTable()">
+      <input type="text" id="lihat-filter-cari" placeholder="Cari nomor / kegiatan..." oninput="renderLihatTable()" style="flex:1;min-width:160px">
+      <button class="btn-outline" onclick="clearLihatFilter()">Reset</button>
+    </div>
+    <div id="lihat-stat" style="font-size:.82rem;color:var(--muted);margin-bottom:.8rem"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>No Surat</th>
+            <th>Tanggal Surat</th>
+            <th>Kegiatan</th>
+            <th>Perihal</th>
+          </tr>
+        </thead>
+        <tbody id="lihat-tbody">
+          <tr><td colspan="5"><div class="loading">⏳ Memuat data...</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="page-admin" class="page">
+  <div class="login-wrap" id="admin-login">
+    <div class="login-card">
+      <div style="font-size:2rem;margin-bottom:.5rem">🔐</div>
+      <h2>Admin Panel</h2>
+      <p>Masuk untuk mengelola data</p>
+      <div id="login-err" class="login-err">Password salah</div>
+      <div class="field" style="text-align:left">
+        <label>Password</label>
+        <input type="password" id="admin-pass" placeholder="Masukkan password"
+               onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Masuk</button>
+      <p style="font-size:.7rem;color:var(--muted);margin-top:1rem">Default: <strong>bps2025</strong></p>
+    </div>
+  </div>
+
+  <div class="admin-wrap" id="admin-dashboard">
+    <div class="admin-header">
+      <div>
+        <h2>Rekap Data Antrian</h2>
+        <p><span class="live-dot"></span>Real-time</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-success" onclick="exportExcel()">📥 Excel</button>
+        <button class="btn-primary" style="width:auto;padding:9px 16px;background:var(--gold);color:var(--navy);border:none" onclick="bukaModalManual()">✚ Tambah Manual</button>
+        <button class="btn-danger"  onclick="resetData()">🗑 Reset</button>
+        <button class="btn-outline" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="label">Total</div><div class="value" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="label">Hari Ini</div><div class="value" id="stat-today">—</div></div>
+      <div class="stat-card"><div class="label">Tanggal</div><div class="value" id="stat-dates">—</div></div>
+    </div>
+
+    <div id="admin-alert" class="alert"></div>
+
+    <div class="filter-bar">
+      <label>Filter Tanggal:</label>
+      <input type="date" id="filter-tgl" onchange="renderTable()">
+      <input type="text" id="filter-nama" placeholder="Cari nama/kegiatan..." oninput="renderTable()">
+      <button class="btn-outline" onclick="clearFilter()">Reset Filter</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>No</th><th>Nama Tim</th>
+            <th>Kegiatan</th><th>Perihal</th><th>Tgl Ambil</th><th>Sumber</th><th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="admin-tbody">
+          <tr><td colspan="9"><div class="loading">⏳ Memuat data...</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TICKET -->
+<div class="ticket-overlay" id="ticket-overlay" onclick="if(event.target===this)closeTicket()">
+  <div class="ticket">
+    <div class="ticket-badge">🎫</div>
+    <h3>Nomor Antrian Anda</h3>
+    <div class="ticket-number" id="ticket-num">—</div>
+    <hr class="ticket-sep">
+    <div class="ticket-info">
+      <strong id="ticket-nama">—</strong><br>
+      <span id="ticket-keperluan">—</span><br>
+      Tanggal: <strong id="ticket-tanggal">—</strong>
+    </div>
+    <div id="ticket-warning" style="display:none;background:#fff3cd;border:1.5px solid #f0c040;border-radius:10px;padding:10px;margin-bottom:12px;text-align:left;font-size:.8rem;">
+      <div style="font-weight:700;color:#856404;margin-bottom:4px">⚠️ Perhatian!</div>
+      <div id="ticket-warning-text" style="color:#856404;"></div>
+    </div>
+    <button class="btn-close-ticket" onclick="closeTicket()">Tutup</button>
+    <p style="font-size:.7rem;color:var(--muted);margin-top:10px">Screenshot atau catat nomor ini</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ══ KONFIGURASI ══════════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://pwqttdrcmsparuddxwif.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rpXj1Ej55xP5bt_wsntFsg_G3y66SFq';
+const ADMIN_PASS   = 'bps2025';
+// ═════════════════════════════════════════════════════════════════════════════
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let allData = [];
+let realtimeChannel = null;
+
+// ── Data Historis dari Excel (Arsip SK 2026) — diperbarui dari file Excel terbaru ──
+const ARSIP_SK_2026 = [
+  { tanggal: '2026-01-02', nomor: '1',    kegiatan: 'VIMK_TW',                   perihal: 'SK Petugas VIMK Triwulan IV 2026' },
+  { tanggal: '2026-01-02', nomor: '2',    kegiatan: 'SKTR',                       perihal: 'SK Petugas SKTR Triwulan IV 2026' },
+  { tanggal: '2026-01-02', nomor: '3',    kegiatan: 'IBSTR',                      perihal: 'SK Petugas IBSTR Triwulan IV 2026' },
+  { tanggal: '2026-01-02', nomor: '4',    kegiatan: 'Sedap Online',               perihal: 'SK Petugas Sedap Online 2026' },
+  { tanggal: '2026-01-02', nomor: '5',    kegiatan: 'KSA Padi',                   perihal: 'SK Petugas KSA Padi 2026' },
+  { tanggal: '2026-01-02', nomor: '6',    kegiatan: 'Ubinan',                     perihal: 'SK Petugas Ubinan 2026' },
+  { tanggal: '2026-01-02', nomor: '7',    kegiatan: 'LPTB',                       perihal: 'SK Petugas LPTB 2026' },
+  { tanggal: '2026-01-02', nomor: '8',    kegiatan: 'SP Lahan, ALsintan, Benih',  perihal: 'SK SP Lahan, Alsintan, Benih 2026' },
+  { tanggal: '2026-01-02', nomor: '9',    kegiatan: 'SP Palawija',                perihal: 'SK SP Palawija 2026' },
+  { tanggal: '2026-01-02', nomor: '10',   kegiatan: 'SP Hortikultura',            perihal: 'SK SP Hortikultura 2026' },
+  { tanggal: '2026-01-02', nomor: '11',   kegiatan: 'Air Bersih',                 perihal: 'SK Petugas Air Bersih Triwulan IV 2026' },
+  { tanggal: '2026-01-02', nomor: '12',   kegiatan: 'SHK',                        perihal: 'SK Petugas SHK 2026' },
+  { tanggal: '2026-01-02', nomor: '13',   kegiatan: 'SHPB',                       perihal: 'SHK Petugas SHP 2026' },
+  { tanggal: '2026-01-02', nomor: '14',   kegiatan: 'SHP',                        perihal: 'SHK Petugas SHPB 2026' },
+  { tanggal: '2026-01-02', nomor: '15',   kegiatan: 'PP',                         perihal: 'SK Pejabat Pengadaan 2026' },
+  { tanggal: '2026-01-02', nomor: '16',   kegiatan: 'SPK',                        perihal: 'SK Staf Pengelola Keuangan 2026' },
+  { tanggal: '2026-01-02', nomor: '17',   kegiatan: 'SHPT',                       perihal: 'SK Petugas SHPT 2026' },
+  { tanggal: '2026-01-02', nomor: '18',   kegiatan: 'SAKIP',                      perihal: 'SK tim SAKIP 2026' },
+  { tanggal: '2026-01-02', nomor: '19',   kegiatan: 'WASDAL',                     perihal: 'SK TIM PENGAWASAN DAN PENGENDALIAN BARANG MILIK NEGARA' },
+  { tanggal: '2026-01-09', nomor: '20',   kegiatan: 'SHKK-TW1',                   perihal: 'SK PETUGAS SHKK TRIWULAN 1' },
+  { tanggal: '2026-01-02', nomor: '21',   kegiatan: 'RT',                         perihal: 'SK Rate Transport 2026' },
+  { tanggal: '2026-01-02', nomor: '22',   kegiatan: 'PKO',                        perihal: 'SK Pemegang Kendaraan Roda 4 th 2026' },
+  { tanggal: '2026-01-02', nomor: '23',   kegiatan: 'PKO',                        perihal: 'SK Pemegang Kendaraan Roda 2 th 2026' },
+  { tanggal: '2026-01-02', nomor: '24',   kegiatan: 'VHTS',                       perihal: 'SK Petugas dan Pengawas VHTS' },
+  { tanggal: '2026-01-02', nomor: '25',   kegiatan: 'SAI',                        perihal: 'SK Tim SAI 2026' },
+  { tanggal: '2026-01-02', nomor: '26',   kegiatan: 'SKTNP',                      perihal: 'SK Petugas SKTNP 2026' },
+  { tanggal: '2026-01-02', nomor: '27',   kegiatan: 'SKP PDRB',                   perihal: 'SK Petugas SKP PDRB' },
+  { tanggal: '2026-01-02', nomor: '28',   kegiatan: 'KSA Padi',                   perihal: 'SK Petugas KSA Jagung 2026' },
+  { tanggal: '2026-01-26', nomor: '29',   kegiatan: 'TIM PELAKSANA SE2026',       perihal: 'SK Tim Pelaksana Sensus Ekonomi Tahun 2026' },
+  { tanggal: '2026-01-26', nomor: '30',   kegiatan: 'GARDA SE2026',               perihal: 'SK Tim Garda Sensus Ekonomi Tahun 2026' },
+  { tanggal: '2026-01-02', nomor: '31',   kegiatan: 'PST',                        perihal: 'SK PST' },
+  { tanggal: '2026-02-12', nomor: '32',   kegiatan: 'CA',                         perihal: 'SK Change Ambassador' },
+  { tanggal: '2026-01-02', nomor: '33',   kegiatan: 'SUSENAS DAN SERUTI',         perihal: 'SK Petugas Susenas Maret dan Seruti 2026' },
+  { tanggal: '2026-01-02', nomor: '33.1', kegiatan: 'INNAS SUSENAS DAN SERUTI',   perihal: 'SK Innas Susenas dan Seruti 2026' },
+  { tanggal: '2026-01-02', nomor: '34',   kegiatan: 'PENGOLAHAN SUSENAS',         perihal: 'SK Petugas Pengolahan Susenas Maret dan Seruti 2026' },
+  { tanggal: '2026-02-23', nomor: '35',   kegiatan: 'ZI',                         perihal: 'SK Tim ZI' },
+  { tanggal: '2026-02-18', nomor: '36',   kegiatan: 'VHTS',                       perihal: 'SK Petugas dan Pengawas VHTS' },
+  { tanggal: '2026-01-12', nomor: '34.1', kegiatan: 'INDA SAKERNAS',              perihal: 'SK Inda Sakernas Februari 2026' },
+  { tanggal: '2026-02-27', nomor: '37',   kegiatan: 'SPBE',                       perihal: 'SK Tim Koordinasi SPBE 2026' },
+  { tanggal: '2026-03-02', nomor: '38',   kegiatan: 'UPG',                        perihal: 'SK Unit Pengendalian Gratifikasi' },
+  { tanggal: '2026-03-02', nomor: '39',   kegiatan: 'PA',                         perihal: 'SK Pengelola Anggaran 2026 (Rev 1)' },
+  { tanggal: '2026-03-02', nomor: '40',   kegiatan: 'TIM PELAKSANA SE2026',       perihal: 'SK Tim Pelaksana Sensus Ekonomi Tahun 2026' },
+  { tanggal: '2026-03-02', nomor: '41',   kegiatan: 'Tim Pojok Statistik BPS',    perihal: 'SK Tim Pojok Statistik BPS' },
+  { tanggal: '2026-03-02', nomor: '42',   kegiatan: 'Tim Pembina Desa Cantik',    perihal: 'SK Tim Pembina Desa Cantik' }
+];
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const todayStr  = () => new Date().toISOString().slice(0,10);
+const nowStr    = () => new Date().toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});
+const escHtml   = s  => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const formatDate = d => { if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; };
+
+function norm(row) {
+  return {
+    id: row.id,
+    nomor: row.nomor || '',
+    nama_team: row.nama_team || '',
+    nama_kegiatan: row.nama_kegiatan || '',
+    keperluan: row.keperluan || '',
+    tanggal: row.tanggal || '',
+    daftar: row.daftar || ''
+  };
+}
+
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.className = 'alert ' + type;
+  if (type === 'success') setTimeout(() => el.className = 'alert', 3500);
+}
+
+// ── LOGIKA NOMOR ─────────────────────────────────────────────────────────────
+//
+// Aturan penomoran:
+//   • Tanggal baru (belum ada nomor sama sekali) → dapat nomor integer berikutnya
+//     setelah maksimum global.
+//   • Tanggal yang sudah ada datanya tapi HARI INI → lanjut integer normal.
+//   • Tanggal susulan (tanggal lama / bukan hari ini) → dapat nomor SUSULAN
+//     berupa  <nomor_terakhir_di_tanggal_itu>.<sub+1>  DENGAN CATATAN:
+//     nomor integer  <nomor_terakhir + 1>  mungkin sudah dipakai tanggal lain
+//     (contoh: terakhir di tgl 2-Jan = 33, tapi 34 sudah dipakai tgl 12-Jan),
+//     jadi tetap gunakan sub-nomor  33.1, 33.2, … dan TIDAK naik ke 34.1.
+//
+function getNextNomor(data, tanggal) {
+  const today = todayStr();
+  const allData = [...data];
+
+  // Semua nomor yang ada, diurai jadi {int, sub, tanggal}
+  const semuaParsed = allData
+    .map(x => {
+      const s = String(x.nomor || '');
+      const parts = s.split('.');
+      const intVal = parseInt(parts[0], 10);
+      const subVal = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+      return { int: intVal, sub: subVal, tanggal: x.tanggal || '' };
+    })
+    .filter(x => !isNaN(x.int));
+
+  // Semua nomor INTEGER yang sudah dipakai (oleh tanggal manapun)
+  const semuaIntegerTerpakai = new Set(
+    semuaParsed.filter(x => x.sub === 0).map(x => x.int)
+  );
+
+  // Nomor-nomor di tanggal yang diminta
+  const diTanggalIni = semuaParsed.filter(x => x.tanggal === tanggal);
+  diTanggalIni.sort((a, b) => a.int !== b.int ? a.int - b.int : a.sub - b.sub);
+
+  // ── Belum ada nomor sama sekali di tanggal ini ──────────────────────────────
+  if (diTanggalIni.length === 0) {
+    const maxGlobal = semuaParsed.length
+      ? Math.max(...semuaParsed.map(x => x.int))
+      : 0;
+    return String(maxGlobal + 1);
+  }
+
+  const terakhir = diTanggalIni[diTanggalIni.length - 1];
+
+  // ── Tanggal hari ini → lanjut integer biasa ──────────────────────────────────
+  if (tanggal === today) {
+    if (terakhir.sub === 0) {
+      // Cari integer berikutnya yang belum terpakai
+      let next = terakhir.int + 1;
+      while (semuaIntegerTerpakai.has(next)) next++;
+      return String(next);
+    } else {
+      return `${terakhir.int}.${terakhir.sub + 1}`;
+    }
+  }
+
+  // ── Tanggal susulan (bukan hari ini) ────────────────────────────────────────
+  // Ambil semua integer yang ada di tanggal ini, urutkan dari terbesar
+  const integerDiTanggalIni = diTanggalIni
+    .filter(x => x.sub === 0)
+    .map(x => x.int)
+    .sort((a, b) => b - a); // terbesar dulu
+
+  // Cari integer terbesar yang belum "diblokir" oleh tanggal lain.
+  // Diblokir = ada nomor X.Y (Y>0) di tanggal LAIN yang menggunakan integer X.
+  // Jika blok X sudah diblokir, mundur ke integer sebelumnya milik tanggal ini.
+  let baseNomor = integerDiTanggalIni.length ? integerDiTanggalIni[0] : terakhir.int;
+
+  for (const kandidat of integerDiTanggalIni) {
+    const blokedTanggalLain = semuaParsed.some(
+      x => x.int === kandidat && x.sub > 0 && x.tanggal !== tanggal
+    );
+    if (!blokedTanggalLain) {
+      baseNomor = kandidat;
+      break; // ketemu base yang aman
+    }
+  }
+
+  // Sub-nomor terbesar untuk baseNomor di tanggal ini
+  const subUntukBase = diTanggalIni
+    .filter(x => x.int === baseNomor)
+    .map(x => x.sub);
+  const maxSub = subUntukBase.length ? Math.max(...subUntukBase) : 0;
+
+  return `${baseNomor}.${maxSub + 1}`;
+}
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  // Aktifkan nav button yang sesuai
+  const navMap = { public: 0, lihat: 1, admin: 2 };
+  const idx = navMap[p] ?? 0;
+  document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+  if (p === 'admin' && sessionStorage.getItem('bps_admin') === '1') showDashboard();
+  if (p === 'lihat') loadLihatData();
+}
+
+async function ambilNomor() {
+  const nama = document.getElementById('pub-nama').value.trim();
+  const kegiatan = document.getElementById('pub-kegiatan').value.trim();
+  const keperluan = document.getElementById('pub-keperluan').value.trim();
+  const tanggal = document.getElementById('pub-tanggal').value;
+  const btn = document.getElementById('btn-ambil');
+
+  if (!nama || !kegiatan || !keperluan || !tanggal) {
+    showAlert('pub-alert', 'Harap isi semua kolom', 'error'); 
+    return;
+  }
+
+  btn.disabled = true; 
+  btn.textContent = 'Memproses...';
+  
+  try {
+    const { data: antrianData, error: antrianError } = await sb
+      .from('antrian')
+      .select('nomor, tanggal');
+    if (antrianError) throw antrianError;
+    
+    const antrianNorm = (antrianData || []).map(item => ({
+      nomor: item.nomor || '',
+      tanggal: item.tanggal || ''
+    }));
+    
+    const semuaData = [...ARSIP_SK_2026, ...antrianNorm];
+    const nomor = getNextNomor(semuaData, tanggal);
+    
+    const { error: insertError } = await sb
+      .from('antrian')
+      .insert([{
+        nomor, nama_team: nama, nama_kegiatan: kegiatan,
+        keperluan, tanggal, daftar: nowStr()
+      }]);
+    if (insertError) throw insertError;
+    
+    document.getElementById('ticket-num').textContent = nomor;
+    document.getElementById('ticket-nama').textContent = nama;
+    document.getElementById('ticket-keperluan').textContent = keperluan;
+    document.getElementById('ticket-tanggal').textContent = formatDate(tanggal);
+    
+    const warnEl = document.getElementById('ticket-warning');
+    const warnTxt = document.getElementById('ticket-warning-text');
+    
+    if (String(nomor).includes('.')) {
+      const baseNum = String(nomor).split('.')[0];
+      warnEl.style.display = 'block';
+      warnTxt.textContent = `Nomor untuk ${formatDate(tanggal)} seharusnya selesai di ${baseNum}. Anda mendapat susulan ${nomor}.`;
+    } else {
+      warnEl.style.display = 'none';
+    }
+    
+    document.getElementById('ticket-overlay').classList.add('show');
+    
+    document.getElementById('pub-nama').value = '';
+    document.getElementById('pub-kegiatan').value = '';
+    document.getElementById('pub-keperluan').value = '';
+    
+// ── ADMIN: Tambah Nomor Manual ────────────────────────────────────────────────
+function bukaModalManual() {
+  // Set default tanggal ke hari ini
+  document.getElementById('manual-tanggal').value = todayStr();
+  document.getElementById('manual-nomor').value    = '';
+  document.getElementById('manual-nama').value     = '';
+  document.getElementById('manual-kegiatan').value = '';
+  document.getElementById('manual-keperluan').value= '';
+  document.getElementById('manual-alert').className = 'alert';
+  document.getElementById('modal-manual').classList.add('show');
+}
+
+function closModalManual() {
+  document.getElementById('modal-manual').classList.remove('show');
+}
+
+async function simpanManual() {
+  const nomor    = document.getElementById('manual-nomor').value.trim();
+  const tanggal  = document.getElementById('manual-tanggal').value;
+  const nama     = document.getElementById('manual-nama').value.trim();
+  const kegiatan = document.getElementById('manual-kegiatan').value.trim();
+  const keperluan= document.getElementById('manual-keperluan').value.trim();
+
+  if (!nomor || !tanggal || !nama || !kegiatan) {
+    showAlert('manual-alert', 'No surat, tanggal, nama, dan kegiatan wajib diisi', 'error');
+    return;
+  }
+
+  // Validasi format nomor: angka atau angka.angka (misal: 12 atau 12.1)
+  if (!/^\d+(\.\d+)?$/.test(nomor)) {
+    showAlert('manual-alert', 'Format nomor tidak valid. Gunakan angka, cth: 12 atau 12.1', 'error');
+    return;
+  }
+
+  // Cek apakah nomor+tanggal sudah dipakai
+  const semuaData = [...ARSIP_SK_2026, ...allData];
+  const sudahAda = semuaData.some(x => String(x.nomor) === nomor && x.tanggal === tanggal);
+  if (sudahAda) {
+    showAlert('manual-alert', `Nomor ${nomor} pada tanggal ${formatDateID(tanggal)} sudah ada!`, 'error');
+    return;
+  }
+
+  const { error } = await sb.from('antrian').insert([{
+    nomor,
+    nama_team: nama,
+    nama_kegiatan: kegiatan,
+    keperluan,
+    tanggal,
+    daftar: nowStr()
+  }]);
+
+  if (error) {
+    showAlert('manual-alert', 'Gagal simpan: ' + error.message, 'error');
+    return;
+  }
+
+  closModalManual();
+  _validDatesCache = null; // refresh agar tanggal baru langsung valid di form publik
+  showAlert('admin-alert', `Nomor ${nomor} untuk ${formatDateID(tanggal)} berhasil ditambahkan`, 'success');
+  await loadAdminData();
+}
+
+document.getElementById('pub-tanggal').value = todayStr();
+    document.getElementById('pub-alert').className = 'alert';
+    
+  } catch(e) {
+    showAlert('pub-alert', 'Gagal: ' + (e.message || e), 'error');
+  } finally {
+    btn.disabled = false; 
+    btn.textContent = 'Dapatkan Nomor →';
+  }
+}
+
+function formatDateID(d) {
+  if (!d) return '';
+  const [y, m, dd] = d.split('-');
+  const bulan = ['','Januari','Februari','Maret','April','Mei','Juni',
+    'Juli','Agustus','September','Oktober','November','Desember'];
+  return `${parseInt(dd)} ${bulan[parseInt(m)]} ${y}`;
+}
+
+// Cek tanggal: hanya tampilkan peringatan susulan jika bukan hari ini
+// Cache tanggal valid (arsip + supabase) agar tidak query ulang terus
+let _validDatesCache = null;
+
+async function _getValidDates() {
+  if (_validDatesCache) return _validDatesCache;
+  const arsipDates = ARSIP_SK_2026.map(x => x.tanggal);
+  try {
+    const { data } = await sb.from('antrian').select('tanggal');
+    const sbDates = (data || []).map(x => x.tanggal).filter(Boolean);
+    _validDatesCache = new Set([...arsipDates, ...sbDates]);
+  } catch {
+    _validDatesCache = new Set(arsipDates);
+  }
+  return _validDatesCache;
+}
+
+async function cekTanggal() {
+  const val           = document.getElementById('pub-tanggal').value;
+  const warnSusulan   = document.getElementById('warn-tanggal');
+  const warnBaru      = document.getElementById('warn-tanggal-baru');
+  const btnAmbil      = document.getElementById('btn-ambil');
+
+  // Reset semua
+  warnSusulan.style.display = 'none';
+  warnBaru.style.display    = 'none';
+  btnAmbil.disabled         = false;
+  btnAmbil.textContent      = 'Dapatkan Nomor →';
+
+  if (!val) return;
+
+  const today = todayStr();
+
+  // Tanggal hari ini → boleh, tidak perlu cek arsip
+  if (val === today) return;
+
+  // Cek apakah tanggal pernah ada di arsip / supabase
+  const validDates = await _getValidDates();
+  if (validDates.has(val)) {
+    // Terdaftar tapi bukan hari ini → susulan
+    warnSusulan.style.display = 'block';
+  } else {
+    // Belum pernah terdaftar → blokir + minta hubungi admin
+    warnBaru.style.display = 'block';
+    btnAmbil.disabled      = true;
+    btnAmbil.textContent   = 'Hubungi Admin';
+  }
+}
+
+function closeTicket() { 
+  document.getElementById('ticket-overlay').classList.remove('show'); 
+}
+
+// ── LIHAT DATA (Public Read-Only) ─────────────────────────────────────────────
+let lihatData = [];
+
+async function loadLihatData() {
+  const tbody = document.getElementById('lihat-tbody');
+  tbody.innerHTML = '<tr><td colspan="5"><div class="loading">⏳ Memuat data...</div></td></tr>';
+  
+  try {
+    const { data: antrianData, error } = await sb
+      .from('antrian')
+      .select('nomor, tanggal, nama_kegiatan, keperluan')
+      .order('id', { ascending: true });
+    if (error) throw error;
+
+    // Gabung arsip + supabase
+    const arsip = ARSIP_SK_2026.map(x => ({
+      nomor: x.nomor,
+      tanggal: x.tanggal,
+      kegiatan: x.kegiatan,
+      perihal: x.perihal || '',
+      sumber: 'arsip'
+    }));
+    const antrian = (antrianData || []).map(x => ({
+      nomor: x.nomor || '',
+      tanggal: x.tanggal || '',
+      kegiatan: x.nama_kegiatan || '',
+      perihal: x.keperluan || '',
+      sumber: 'baru'
+    }));
+
+    lihatData = [...arsip, ...antrian];
+    // Sort by nomor
+    lihatData.sort((a, b) => {
+      const ap = String(a.nomor).split('.').map(Number);
+      const bp = String(b.nomor).split('.').map(Number);
+      if (ap[0] !== bp[0]) return ap[0] - bp[0];
+      return (ap[1]||0) - (bp[1]||0);
+    });
+    renderLihatTable();
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:red;padding:20px">Gagal memuat: ${e.message}</td></tr>`;
+  }
+}
+
+function renderLihatTable() {
+  const fTgl = document.getElementById('lihat-filter-tgl').value;
+  const fCari = document.getElementById('lihat-filter-cari').value.toLowerCase();
+  
+  let rows = [...lihatData];
+  if (fTgl) rows = rows.filter(x => x.tanggal === fTgl);
+  if (fCari) rows = rows.filter(x =>
+    String(x.nomor).toLowerCase().includes(fCari) ||
+    (x.kegiatan||'').toLowerCase().includes(fCari) ||
+    (x.perihal||'').toLowerCase().includes(fCari)
+  );
+
+  const stat = document.getElementById('lihat-stat');
+  stat.textContent = `Menampilkan ${rows.length} dari ${lihatData.length} data`;
+
+  const tbody = document.getElementById('lihat-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="icon">📭</div>Tidak ada data</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => `
+    <tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span class="badge-num">${escHtml(r.nomor)}</span></td>
+      <td>${formatDateID(r.tanggal)}</td>
+      <td><strong>${escHtml(r.kegiatan)}</strong></td>
+      <td style="font-size:.82rem;color:var(--muted)">${escHtml(r.perihal)}</td>
+    </tr>
+  `).join('');
+}
+
+function clearLihatFilter() {
+  document.getElementById('lihat-filter-tgl').value = '';
+  document.getElementById('lihat-filter-cari').value = '';
+  renderLihatTable();
+}
+
+function doLogin() {
+  const pass = document.getElementById('admin-pass').value;
+  if (pass === ADMIN_PASS) {
+    document.getElementById('login-err').style.display = 'none';
+    sessionStorage.setItem('bps_admin', '1');
+    showDashboard();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+    document.getElementById('admin-pass').value = '';
+  }
+}
+
+function doLogout() {
+  sessionStorage.removeItem('bps_admin');
+  document.getElementById('admin-login').style.display = 'flex';
+  document.getElementById('admin-dashboard').classList.remove('show');
+  if (realtimeChannel) { 
+    sb.removeChannel(realtimeChannel); 
+    realtimeChannel = null; 
+  }
+}
+
+function showDashboard() {
+  document.getElementById('admin-login').style.display = 'none';
+  document.getElementById('admin-dashboard').classList.add('show');
+  loadAdminData();
+  subscribeRealtime();
+}
+
+async function loadAdminData() {
+  const { data, error } = await sb
+    .from('antrian')
+    .select('*')
+    .order('id', { ascending: true });
+  if (error) {
+    showAlert('admin-alert', 'Gagal: ' + error.message, 'error');
+    return;
+  }
+  // Data baru dari Supabase
+  const dataBaru = (data || []).map(r => ({ ...norm(r), sumber: 'baru' }));
+  // Data arsip (dari Excel), tandai sumber='arsip', id=null
+  const dataArsip = ARSIP_SK_2026.map(r => ({
+    id: null,
+    nomor: r.nomor || '',
+    nama_team: r.kegiatan || '',   // nama_team = nama_kegiatan untuk arsip
+    nama_kegiatan: r.kegiatan || '',
+    keperluan: r.perihal || '',
+    tanggal: r.tanggal || '',
+    daftar: '—',
+    sumber: 'arsip'
+  }));
+  // Gabung: arsip dulu, lalu yang baru; kalau nomor+tanggal sama di keduanya, pakai dari Supabase
+  const supabaseKeys = new Set(dataBaru.map(r => r.nomor + '|' + r.tanggal));
+  const arsipFiltered = dataArsip.filter(r => !supabaseKeys.has(r.nomor + '|' + r.tanggal));
+  allData = [...arsipFiltered, ...dataBaru];
+  renderTable();
+}
+
+function subscribeRealtime() {
+  if (realtimeChannel) return;
+  realtimeChannel = sb.channel('antrian-rt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'antrian' }, loadAdminData)
+    .subscribe();
+}
+
+function renderTable() {
+  const fTgl = document.getElementById('filter-tgl').value;
+  const fNama = document.getElementById('filter-nama').value.toLowerCase();
+  let rows = [...allData];
+  
+  if (fTgl) rows = rows.filter(x => x.tanggal === fTgl);
+  if (fNama) rows = rows.filter(x =>
+    (x.nama_team||'').toLowerCase().includes(fNama) ||
+    (x.nama_kegiatan||'').toLowerCase().includes(fNama) ||
+    (x.keperluan||'').toLowerCase().includes(fNama)
+  );
+
+  rows.sort((a, b) => {
+    const aParts = String(a.nomor).split('.').map(Number);
+    const bParts = String(b.nomor).split('.').map(Number);
+    const aInt = aParts[0] || 0, bInt = bParts[0] || 0;
+    if (aInt !== bInt) return aInt - bInt;
+    return (aParts[1]||0) - (bParts[1]||0);
+  });
+
+  const today = todayStr();
+  document.getElementById('stat-total').textContent = allData.length;
+  document.getElementById('stat-today').textContent = allData.filter(x => x.tanggal === today).length;
+  document.getElementById('stat-dates').textContent = [...new Set(allData.map(x => x.tanggal))].length;
+
+  const tbody = document.getElementById('admin-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="icon">📭</div>Belum ada data</div></td></tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = rows.map((r, i) => {
+    const sumberBadge = r.sumber === 'arsip'
+      ? '<span class="badge-arsip">Arsip</span>'
+      : '<span class="badge-baru">Baru</span>';
+    const aksi = r.sumber === 'arsip'
+      ? `<button class="btn-icon btn-icon-edit" onclick="bukaEditArsip(${i})">✏️ Edit</button>`
+      : `<button class="btn-icon btn-icon-edit" onclick="bukaEdit('${r.id}')">✏️</button>
+         <button class="btn-icon btn-icon-del" onclick="hapusRow('${r.id}', '${escHtml(r.nomor)}')">🗑</button>`;
+    return `
+    <tr id="row-${r.id || 'arsip-'+i}">
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span class="badge-num">${escHtml(r.nomor)}</span></td>
+      <td><strong>${escHtml(r.nama_team||'—')}</strong></td>
+      <td>${escHtml(r.nama_kegiatan||'')}</td>
+      <td>${escHtml(r.keperluan||'')}</td>
+      <td>${formatDate(r.tanggal)}</td>
+      <td>${sumberBadge}</td>
+      <td style="white-space:nowrap">${aksi}</td>
+    </tr>`;
+  }).join('');
+}
+
+function clearFilter() {
+  document.getElementById('filter-tgl').value = '';
+  document.getElementById('filter-nama').value = '';
+  renderTable();
+}
+
+async function exportExcel() {
+  if (!allData.length) {
+    showAlert('admin-alert', 'Tidak ada data', 'error');
+    return;
+  }
+
+  const fTgl  = document.getElementById('filter-tgl').value;
+  const fNama = document.getElementById('filter-nama').value.toLowerCase();
+  let exp = [...allData];
+
+  if (fTgl)  exp = exp.filter(x => x.tanggal === fTgl);
+  if (fNama) exp = exp.filter(x =>
+    (x.nama_team||'').toLowerCase().includes(fNama) ||
+    (x.nama_kegiatan||'').toLowerCase().includes(fNama) ||
+    (x.keperluan||'').toLowerCase().includes(fNama)
+  );
+
+  exp.sort((a, b) => {
+    const ap = String(a.nomor).split('.').map(Number);
+    const bp = String(b.nomor).split('.').map(Number);
+    if ((ap[0]||0) !== (bp[0]||0)) return (ap[0]||0) - (bp[0]||0);
+    return (ap[1]||0) - (bp[1]||0);
+  });
+
+  // Helper: "2026-01-02" → "2 Januari 2026"
+  function tglPanjang(d) {
+    if (!d) return '';
+    const [y, m, dd] = d.split('-');
+    const bln = ['','Januari','Februari','Maret','April','Mei','Juni',
+      'Juli','Agustus','September','Oktober','November','Desember'];
+    return `${parseInt(dd)} ${bln[parseInt(m)]} ${y}`;
+  }
+
+  // Helper: format nomor surat → "3577.1/SK-VIMK_TW/2026"
+  function nomorSurat(nomor, kegiatan) {
+    const keg = (kegiatan||'').trim().toUpperCase().replace(/\s+/g,'_');
+    return `3577.${nomor}/SK-${keg}/2026`;
+  }
+
+  // ── Buat workbook dengan ExcelJS ────────────────────────────────────────────
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('2026_SURAT KEPUTUSAN');
+
+  // Lebar kolom
+  ws.columns = [
+    { key:'A', width: 18 },  // Tanggal Surat
+    { key:'B', width: 10 },  // No surat
+    { key:'C', width: 32 },  // Nama Kegiatan
+    { key:'D', width: 40 },  // Nomor Surat tertulis
+    { key:'E', width: 48 },  // Perihal
+    { key:'F', width: 22 },  // Keterangan
+  ];
+
+  // ── Baris 1: Judul ──────────────────────────────────────────────────────────
+  const row1 = ws.addRow(['Format Surat Keluar', '', '', '', '', 'contoh: 3577.1/SK-SUSENAS/2026']);
+  row1.getCell(1).font = { bold: true, size: 11 };
+  row1.getCell(6).font = { italic: true, color: { argb: 'FF555555' } };
+
+  // ── Baris 2: Kosong ─────────────────────────────────────────────────────────
+  ws.addRow([]);
+
+  // ── Baris 3: Header kolom (latar kuning, bold, border) ─────────────────────
+  const headerYellow = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFD966' } };
+  const borderThin = {
+    top:    { style: 'thin' },
+    left:   { style: 'thin' },
+    bottom: { style: 'thin' },
+    right:  { style: 'thin' },
+  };
+
+  const row3 = ws.addRow([
+    'Tanggal Surat',
+    'No surat',
+    'Nama Kegiatan SURVEI/SENSUS',
+    'Nomor Surat tertulis di surat',
+    'Perihal',
+    'Keterangan'
+  ]);
+  row3.eachCell(cell => {
+    cell.fill      = headerYellow;
+    cell.font      = { bold: true };
+    cell.border    = borderThin;
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  });
+  row3.height = 32;
+
+  // ── Baris data (mulai baris 4) ──────────────────────────────────────────────
+  const borderGrey = {
+    top:    { style: 'thin', color: { argb: 'FFCCCCCC' } },
+    left:   { style: 'thin', color: { argb: 'FFCCCCCC' } },
+    bottom: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+    right:  { style: 'thin', color: { argb: 'FFCCCCCC' } },
+  };
+
+  exp.forEach(r => {
+    const dataRow = ws.addRow([
+      tglPanjang(r.tanggal),
+      r.nomor,
+      r.nama_kegiatan || '',
+      nomorSurat(r.nomor, r.nama_kegiatan),
+      r.keperluan || '',
+      ''
+    ]);
+    dataRow.eachCell({ includeEmpty: true }, cell => {
+      cell.border = borderGrey;
+      cell.alignment = { vertical: 'middle' };
+    });
+    dataRow.height = 18;
+  });
+
+  // ── Download file ────────────────────────────────────────────────────────────
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `Arsip_SK_BPS_Madiun_${todayStr()}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showAlert('admin-alert', 'Excel berhasil diunduh!', 'success');
+}
+
+async function resetData() {
+  if (!confirm('Hapus SEMUA data antrian?')) return;
+  const { error } = await sb.from('antrian').delete().neq('id', 0);
+  if (error) { 
+    showAlert('admin-alert', 'Gagal: ' + error.message, 'error'); 
+    return; 
+  }
+  allData = []; 
+  renderTable();
+  showAlert('admin-alert', 'Semua data dihapus', 'success');
+}
+
+
+// ── Edit & Hapus per baris ────────────────────────────────────────────────────
+
+// Simpan referensi row yang sedang diedit (untuk arsip)
+let _editArsipIdx = null;
+
+function bukaEdit(id) {
+  const r = allData.find(x => x.id == id);
+  if (!r) return;
+  document.getElementById('edit-id').value = id;
+  document.getElementById('edit-sumber').value = 'baru';
+  document.getElementById('edit-nomor').value = r.nomor || '';
+  document.getElementById('edit-nama').value = r.nama_team || '';
+  document.getElementById('edit-kegiatan').value = r.nama_kegiatan || '';
+  document.getElementById('edit-keperluan').value = r.keperluan || '';
+  document.getElementById('edit-tanggal').value = r.tanggal || '';
+  _editArsipIdx = null;
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+function bukaEditArsip(idx) {
+  // Edit data arsip: akan disimpan ke Supabase sebagai data baru
+  const filteredRows = _getFilteredRows();
+  const r = filteredRows[idx];
+  if (!r) return;
+  _editArsipIdx = idx;
+  document.getElementById('edit-id').value = '';
+  document.getElementById('edit-sumber').value = 'arsip';
+  document.getElementById('edit-nomor').value = r.nomor || '';
+  document.getElementById('edit-nama').value = r.nama_team || '';
+  document.getElementById('edit-kegiatan').value = r.nama_kegiatan || '';
+  document.getElementById('edit-keperluan').value = r.keperluan || '';
+  document.getElementById('edit-tanggal').value = r.tanggal || '';
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+function _getFilteredRows() {
+  const fTgl = document.getElementById('filter-tgl').value;
+  const fNama = document.getElementById('filter-nama').value.toLowerCase();
+  let rows = [...allData];
+  if (fTgl) rows = rows.filter(x => x.tanggal === fTgl);
+  if (fNama) rows = rows.filter(x =>
+    (x.nama_team||'').toLowerCase().includes(fNama) ||
+    (x.nama_kegiatan||'').toLowerCase().includes(fNama) ||
+    (x.keperluan||'').toLowerCase().includes(fNama)
+  );
+  rows.sort((a, b) => {
+    const ap = String(a.nomor).split('.').map(Number);
+    const bp = String(b.nomor).split('.').map(Number);
+    if ((ap[0]||0) !== (bp[0]||0)) return (ap[0]||0) - (bp[0]||0);
+    return (ap[1]||0) - (bp[1]||0);
+  });
+  return rows;
+}
+
+function closeModal() {
+  document.getElementById('modal-edit').classList.remove('show');
+  _editArsipIdx = null;
+}
+
+async function simpanEdit() {
+  const id = document.getElementById('edit-id').value;
+  const sumber = document.getElementById('edit-sumber').value;
+  const nomor = document.getElementById('edit-nomor').value.trim();
+  const nama = document.getElementById('edit-nama').value.trim();
+  const kegiatan = document.getElementById('edit-kegiatan').value.trim();
+  const keperluan = document.getElementById('edit-keperluan').value.trim();
+  const tanggal = document.getElementById('edit-tanggal').value;
+
+  if (!nomor || !tanggal) {
+    alert('Nomor dan tanggal wajib diisi'); return;
+  }
+
+  if (sumber === 'baru' && id) {
+    // Update di Supabase
+    const { error } = await sb.from('antrian').update({
+      nomor, nama_team: nama, nama_kegiatan: kegiatan, keperluan, tanggal
+    }).eq('id', id);
+    if (error) { alert('Gagal simpan: ' + error.message); return; }
+    showAlert('admin-alert', 'Data berhasil diperbarui', 'success');
+  } else {
+    // Data arsip: simpan ke Supabase sebagai entry baru dengan flag
+    const { error } = await sb.from('antrian').insert([{
+      nomor, nama_team: nama, nama_kegiatan: kegiatan,
+      keperluan, tanggal, daftar: nowStr()
+    }]);
+    if (error) { alert('Gagal simpan: ' + error.message); return; }
+    showAlert('admin-alert', 'Data arsip berhasil disimpan ke database', 'success');
+  }
+
+  closeModal();
+  await loadAdminData();
+}
+
+async function hapusRow(id, nomor) {
+  if (!confirm(`Hapus nomor ${nomor}?`)) return;
+  const { error } = await sb.from('antrian').delete().eq('id', id);
+  if (error) { showAlert('admin-alert', 'Gagal hapus: ' + error.message, 'error'); return; }
+  showAlert('admin-alert', `Nomor ${nomor} berhasil dihapus`, 'success');
+  await loadAdminData();
+}
+
+
+// ── ADMIN: Tambah Nomor Manual ────────────────────────────────────────────────
+function bukaModalManual() {
+  // Set default tanggal ke hari ini
+  document.getElementById('manual-tanggal').value = todayStr();
+  document.getElementById('manual-nomor').value    = '';
+  document.getElementById('manual-nama').value     = '';
+  document.getElementById('manual-kegiatan').value = '';
+  document.getElementById('manual-keperluan').value= '';
+  document.getElementById('manual-alert').className = 'alert';
+  document.getElementById('modal-manual').classList.add('show');
+}
+
+function closModalManual() {
+  document.getElementById('modal-manual').classList.remove('show');
+}
+
+async function simpanManual() {
+  const nomor    = document.getElementById('manual-nomor').value.trim();
+  const tanggal  = document.getElementById('manual-tanggal').value;
+  const nama     = document.getElementById('manual-nama').value.trim();
+  const kegiatan = document.getElementById('manual-kegiatan').value.trim();
+  const keperluan= document.getElementById('manual-keperluan').value.trim();
+
+  if (!nomor || !tanggal || !nama || !kegiatan) {
+    showAlert('manual-alert', 'No surat, tanggal, nama, dan kegiatan wajib diisi', 'error');
+    return;
+  }
+
+  // Validasi format nomor: angka atau angka.angka (misal: 12 atau 12.1)
+  if (!/^\d+(\.\d+)?$/.test(nomor)) {
+    showAlert('manual-alert', 'Format nomor tidak valid. Gunakan angka, cth: 12 atau 12.1', 'error');
+    return;
+  }
+
+  // Cek apakah nomor+tanggal sudah dipakai
+  const semuaData = [...ARSIP_SK_2026, ...allData];
+  const sudahAda = semuaData.some(x => String(x.nomor) === nomor && x.tanggal === tanggal);
+  if (sudahAda) {
+    showAlert('manual-alert', `Nomor ${nomor} pada tanggal ${formatDateID(tanggal)} sudah ada!`, 'error');
+    return;
+  }
+
+  const { error } = await sb.from('antrian').insert([{
+    nomor,
+    nama_team: nama,
+    nama_kegiatan: kegiatan,
+    keperluan,
+    tanggal,
+    daftar: nowStr()
+  }]);
+
+  if (error) {
+    showAlert('manual-alert', 'Gagal simpan: ' + error.message, 'error');
+    return;
+  }
+
+  closModalManual();
+  _validDatesCache = null; // refresh agar tanggal baru langsung valid di form publik
+  showAlert('admin-alert', `Nomor ${nomor} untuk ${formatDateID(tanggal)} berhasil ditambahkan`, 'success');
+  await loadAdminData();
+}
+
+document.getElementById('pub-tanggal').value = todayStr();
+
+// Test di console
+console.log('✅ Siap! Buka di HP juga oke.');
+</script>
+
+<!-- MODAL EDIT -->
+<div class="modal-overlay" id="modal-edit" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <h3>✏️ Edit Data Surat</h3>
+    <input type="hidden" id="edit-id">
+    <input type="hidden" id="edit-sumber">
+    <div class="field">
+      <label>No Surat</label>
+      <input type="text" id="edit-nomor" placeholder="Contoh: 33 atau 33.1">
+    </div>
+    <div class="field">
+      <label>Nama Tim</label>
+      <input type="text" id="edit-nama">
+    </div>
+    <div class="field">
+      <label>Nama Kegiatan</label>
+      <input type="text" id="edit-kegiatan">
+    </div>
+    <div class="field">
+      <label>Perihal Surat</label>
+      <input type="text" id="edit-keperluan">
+    </div>
+    <div class="field">
+      <label>Tanggal</label>
+      <input type="date" id="edit-tanggal">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn-primary" style="width:auto;padding:10px 24px" onclick="simpanEdit()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH MANUAL (ADMIN) -->
+<div class="modal-overlay" id="modal-manual" onclick="if(event.target===this)closModalManual()">
+  <div class="modal-box" style="max-width:520px">
+    <h3>✚ Tambah Nomor Manual</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.6">
+      Admin bisa menentukan nomor surat secara bebas untuk tanggal apapun.<br>
+      Contoh: menempatkan nomor <strong>12.1</strong> di tanggal <strong>7 Januari</strong>.
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field">
+        <label>No Surat <span style="color:var(--red)">*</span></label>
+        <input type="text" id="manual-nomor" placeholder="cth: 12.1 atau 43">
+      </div>
+      <div class="field">
+        <label>Tanggal <span style="color:var(--red)">*</span></label>
+        <input type="date" id="manual-tanggal">
+      </div>
+    </div>
+    <div class="field">
+      <label>Nama / Tim <span style="color:var(--red)">*</span></label>
+      <input type="text" id="manual-nama" placeholder="Nama tim atau petugas">
+    </div>
+    <div class="field">
+      <label>Nama Kegiatan <span style="color:var(--red)">*</span></label>
+      <input type="text" id="manual-kegiatan" placeholder="cth: VIMK_TW">
+    </div>
+    <div class="field">
+      <label>Perihal Surat</label>
+      <input type="text" id="manual-keperluan" placeholder="cth: SK Petugas">
+    </div>
+    <div id="manual-alert" class="alert" style="margin-top:.5rem"></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closModalManual()">Batal</button>
+      <button class="btn-primary" style="width:auto;padding:10px 28px" onclick="simpanManual()">Simpan</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
